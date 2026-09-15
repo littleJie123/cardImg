@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>卡片图片处理工具</title>
+  <style>
+    :root {
+      --bg-dark: #0c0c0e;
+      --bg-card: #141419;
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --primary: #6366f1;
+      --border-color: #2b2b36;
+    }
+
+    body {
+      font-family: sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      padding: 20px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .search-box {
+      padding: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      color: white;
+      border-radius: 4px;
+    }
+
+    .workflow-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      padding: 16px;
+      border-radius: 8px;
+      text-align: center;
+    }
+
+    .btn {
+      padding: 8px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      margin: 5px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>工作流管理</h1>
+    <div>
+      <input type="text" class="search-box" placeholder="搜索工作流...">
+      <button class="btn">搜索</button>
+    </div>
+  </header>
+
+  <div class="workflow-grid" id="workflow-list">
+    <div class="card" onclick="createNewWorkflow()">
+      <h3>+ 新增</h3>
+    </div>
+    <!-- Workflows will be listed here -->
+  </div>
+
+  <script src="../dist/renderer.js"></script>
+  <script>
+    function createNewWorkflow() {
+      const type = confirm("操作文件请点确定，操作目录请点取消") ? 'file' : 'directory';
+      // Call bridge to create workflow
+      window.api.createWorkflow(type);
+    }
+  </script>
+</body>
+</html>

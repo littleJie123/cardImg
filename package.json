@@ -1,0 +1,44 @@
+{
+  "name": "card-image-processor",
+  "version": "1.0.0",
+  "description": "A professional and modern image processing tool for slicing cards and making colors transparent.",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "concurrently \"tsc -w\" \"electron .\"",
+    "watch": "tsc -w",
+    "test": "jest"
+  },
+  "keywords": [
+    "electron",
+    "image",
+    "slicing",
+    "transparency",
+    "canvas",
+    "typescript"
+  ],
+  "author": "Card Image Developer",
+  "license": "MIT",
+  "type": "commonjs",
+  "devDependencies": {
+    "@types/jest": "^30.0.0",
+    "@types/node": "^26.5.1",
+    "concurrently": "^10.0.5",
+    "electron": "^44.3.0",
+    "electron-reloader": "^1.2.3",
+    "jest": "^30.5.1",
+    "ts-jest": "^29.4.12",
+    "typescript": "^5.7.2"
+  },
+  "dependencies": {
+    "debug": "^4.4.3",
+    "env-paths": "^3.0.0",
+    "graceful-fs": "^4.2.11",
+    "ms": "^2.1.3",
+    "progress": "^2.0.3",
+    "semver": "^7.8.5",
+    "sumchecker": "^3.0.1",
+    "undici": "^7.29.1",
+    "undici-types": "^8.9.0"
+  }
+}
