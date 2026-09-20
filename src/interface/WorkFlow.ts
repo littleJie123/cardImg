@@ -1,4 +1,4 @@
-interface Action{
+export interface Action{
   /**  uuid  */
   id:string;
   imageActionKey:string;

@@ -11,8 +11,10 @@ export interface ImageBuffer{
 }
 
 export type ActionEvent = {
-  type: 'log' | 'status';
+  type: 'log' | 'status' | 'error';
   message: string;
+  actionId?: string;
+  runState?: 'running' | 'ran' | 'error' | 'unrun';
 };
 
 /**
@@ -80,11 +82,19 @@ export abstract class ImageAction{
    */
   abstract getName():string;
 
-
-
-  /**检查 参数是否合法*/
-  protected checkParam(){
-
+  /**
+   * 运行前检查参数。返回错误信息列表，空数组表示通过。
+   */
+  check(): string[] {
+    const errors: string[] = [];
+    const metas = this.getMetas ? this.getMetas() : [];
+    for (const meta of metas || []) {
+      const value = this.param?.[meta.name] ?? meta.defValue;
+      if (meta.notNull && (value == null || String(value).trim() === '')) {
+        errors.push(`${this.getName()}: ${meta.label}不能为空`);
+      }
+    }
+    return errors;
   }
 
   /**

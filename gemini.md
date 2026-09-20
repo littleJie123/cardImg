@@ -40,5 +40,9 @@ workflow数据存在根目录 /json/workflow.json。
 }
 ```
 
+## workflow的数据存储机制
+对workflow是操作WorkflowDomain.workFlowMap中的workflow实例。只有保存的时候，才将对应的workflow保存到json文件中。
+
+
 # 单元测试
 开发完以后请写单元测试并运行。

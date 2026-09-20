@@ -30,12 +30,112 @@ export default class WorkFlowDomain {
     data.datas.forEach(wf => this.workFlowMap.set(wf.id, wf));
   }
 
-  static getAll(): WorkFlow[] {
-    return Array.from(this.workFlowMap.values());
+  static create(type: 'file' | 'directory'): WorkFlow {
+    const workflow: WorkFlow = {
+      id: UuidUtil.generate(),
+      name: '新工作流',
+      actions: [{
+        id: UuidUtil.generate(),
+        imageActionKey: type === 'directory' ? 'ReadImageDirectory' : 'ReadImageFile',
+        param: {}
+      }]
+    };
+    this.saveToCache(workflow);
+    return workflow;
   }
 
+  static toClient(workflow: WorkFlow) {
+    return {
+      id: workflow.id,
+      name: workflow.name,
+      actions: (workflow.actions || []).map(action => {
+        const instance = ImageActionFac.getImageByKey(action.imageActionKey);
+        return {
+          id: action.id,
+          imageActionKey: action.imageActionKey,
+          name: instance ? instance.getName() : action.imageActionKey,
+          param: action.param || {},
+          metas: instance && instance.getMetas ? instance.getMetas() : []
+        };
+      })
+    };
+  }
+
+  static addAction(id: string, imageActionKey: string, index?: number) {
+    const workflow = this.getById(id);
+    if (!workflow) {
+      throw new Error(`Workflow not found: ${id}`);
+    }
+    if (!ImageActionFac.getImageByKey(imageActionKey)) {
+      throw new Error(`Action not found: ${imageActionKey}`);
+    }
+
+    const action = {
+      id: UuidUtil.generate(),
+      imageActionKey,
+      param: {}
+    };
+    const at = index == null ? workflow.actions.length : Math.max(0, Math.min(index, workflow.actions.length));
+    workflow.actions.splice(at, 0, action);
+    this.saveToCache(workflow);
+    return workflow;
+  }
+
+  static moveAction(id: string, fromIndex: number, toIndex: number) {
+    const workflow = this.getById(id);
+    if (!workflow) {
+      throw new Error(`Workflow not found: ${id}`);
+    }
+
+    const { actions } = workflow;
+    if (fromIndex < 0 || fromIndex >= actions.length) {
+      throw new Error(`Invalid fromIndex: ${fromIndex}`);
+    }
+
+    const to = Math.max(0, Math.min(toIndex, actions.length));
+    if (fromIndex === to || fromIndex + 1 === to) {
+      return workflow;
+    }
+
+    const [item] = actions.splice(fromIndex, 1);
+    const insertAt = fromIndex < to ? to - 1 : to;
+    actions.splice(insertAt, 0, item);
+    this.saveToCache(workflow);
+    return workflow;
+  }
+
+  static removeAction(id: string, actionId: string) {
+    const workflow = this.getById(id);
+    if (!workflow) {
+      throw new Error(`Workflow not found: ${id}`);
+    }
+    workflow.actions = workflow.actions.filter(action => action.id !== actionId);
+    this.saveToCache(workflow);
+    return workflow;
+  }
+
+  
+
   static getById(id: string): WorkFlow | undefined {
-    return this.workFlowMap.get(id);
+    let ret = this.workFlowMap.get(id);
+    if(ret == null){
+      let json = this.loadFromFile();
+      ret = json.datas.find(row=>row.id==id);
+      if (ret) {
+        this.workFlowMap.set(ret.id, ret);
+      }
+    }
+    return ret;
+  }
+
+  static list(keyword?: string): WorkFlow[] {
+    const data = this.loadFromFile();
+    const workflows = data && Array.isArray(data.datas) ? data.datas : [];
+    const query = (keyword || '').trim();
+    if (!query) {
+      return workflows;
+    }
+    return workflows.filter(wf => (wf.name || '').includes(query));
   }
 
   static delete(id: string) {
@@ -44,6 +144,13 @@ export default class WorkFlowDomain {
     
     this.workFlowMap.delete(id);
     this.persistToFile(data);
+  }
+
+  /**
+   * 只从内存缓存移除，不改 json 文件。下次 getById 会重新从文件读取。
+   */
+  static evictFromCache(id: string) {
+    this.workFlowMap.delete(id);
   }
 
   /**
@@ -80,7 +187,7 @@ export default class WorkFlowDomain {
   }
 
   static async start(id: string, onEvent?: (event: ActionEvent) => void) {
-    const workflow = this.workFlowMap.get(id);
+    const workflow = this.getById(id);
     if (!workflow || workflow.actions.length === 0) {
       throw new Error(`Workflow not found or empty: ${id}`);
     }
@@ -92,10 +199,47 @@ export default class WorkFlowDomain {
         throw new Error(`Action not found: ${action.imageActionKey}`);
       }
       instance.setParam(action.param);
-      if (onEvent) {
-        instance.setOnEvent(onEvent);
-      }
+      instance.setOnEvent((event) => {
+        if (!onEvent) return;
+        let runState: ActionEvent['runState'];
+        if (event.type === 'status') {
+          if (event.message.includes('运行中')) runState = 'running';
+          else if (event.message.includes('已运行')) runState = 'ran';
+        }
+        onEvent({
+          ...event,
+          actionId: action.id,
+          runState
+        });
+      });
       actionInstances.push(instance);
+    }
+
+    const checkErrors: string[] = [];
+    for (let i = 0; i < actionInstances.length; i++) {
+      const action = workflow.actions[i];
+      const errors = actionInstances[i].check();
+      if (errors.length > 0) {
+        for (const message of errors) {
+          onEvent?.({
+            type: 'error',
+            message,
+            actionId: action.id,
+            runState: 'error'
+          });
+        }
+        checkErrors.push(...errors);
+      } else {
+        onEvent?.({
+          type: 'status',
+          message: `${actionInstances[i].getName()}: 检查通过`,
+          actionId: action.id,
+          runState: 'unrun'
+        });
+      }
+    }
+    if (checkErrors.length > 0) {
+      throw new Error('参数检查未通过');
     }
 
     // Link actions

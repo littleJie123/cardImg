@@ -1,3 +1,75 @@
 {
-  "datas": []
+  "datas": [
+    {
+      "id": "9bb40d7b-95cf-4087-be1c-ce9b55e0e5b8",
+      "name": "底部图片处理器",
+      "actions": [
+        {
+          "id": "9ef1c53e-7bf5-454c-8d64-e7ab83130bce",
+          "imageActionKey": "ReadImageDirectory",
+          "param": {
+            "directory": "D:\\godot\\card\\cardImage\\srcImg"
+          }
+        },
+        {
+          "id": "4c375d3a-8995-4f4b-a5f3-2f40563e9a68",
+          "imageActionKey": "ToPng",
+          "param": {}
+        },
+        {
+          "id": "76f03a65-100b-4ef7-aa01-512551a10d73",
+          "imageActionKey": "MakeTransparent",
+          "param": {
+            "startColor": "",
+            "endColor": "",
+            "colors": "#ffffff",
+            "whiteGray": false,
+            "tolerance": "16"
+          }
+        },
+        {
+          "id": "08eb0ccc-2172-473b-88d1-aa0a05789a8e",
+          "imageActionKey": "SaveImageFile",
+          "param": {
+            "directory": "D:\\godot\\card\\cardImage\\targetImg"
+          }
+        }
+      ]
+    },
+    {
+      "id": "a3d2fd0a-7681-46cf-9b7c-7cd5367e1407",
+      "name": "卡牌处理器",
+      "actions": [
+        {
+          "id": "20f03737-b055-4d3c-bcef-9b68c6a4802a",
+          "imageActionKey": "ReadImageDirectory",
+          "param": {
+            "directory": "D:\\godot\\card\\images\\src\\card"
+          }
+        },
+        {
+          "id": "922feb53-9f2d-4cc7-a1ba-4cb28f2028bd",
+          "imageActionKey": "SplitImage",
+          "param": {
+            "cols": "2",
+            "rows": "2"
+          }
+        },
+        {
+          "id": "e0eee353-6672-4888-a9ec-419793570df4",
+          "imageActionKey": "MakeTransparent",
+          "param": {
+            "colors": "#ffffff"
+          }
+        },
+        {
+          "id": "7e430ed2-ef68-4a3a-a430-d0fc78d292f2",
+          "imageActionKey": "SaveImageFile",
+          "param": {
+            "directory": "D:\\godot\\card\\images\\target\\card"
+          }
+        }
+      ]
+    }
+  ]
 }

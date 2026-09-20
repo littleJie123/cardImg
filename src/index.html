@@ -10,6 +10,7 @@
       --text-main: #f3f4f6;
       --text-muted: #9ca3af;
       --primary: #6366f1;
+      --primary-hover: #818cf8;
       --border-color: #2b2b36;
     }
 
@@ -35,18 +36,64 @@
       border-radius: 4px;
     }
 
+    * {
+      box-sizing: border-box;
+    }
+
     .workflow-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-      gap: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      max-width: calc(200px * 5 + 20px * 4);
     }
 
     .card {
+      width: 200px;
+      max-width: 200px;
+      min-height: 120px;
+      margin: 0 20px 20px 0;
       background: var(--bg-card);
       border: 1px solid var(--border-color);
       padding: 16px;
       border-radius: 8px;
       text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .card h3 {
+      margin: 8px 0 12px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .card-actions {
+      display: flex;
+      justify-content: center;
+    }
+
+    .btn-enter {
+      background: var(--primary);
+      color: white;
+      border: none;
+    }
+
+    .btn-delete {
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px solid var(--border-color);
+    }
+
+    .card-add {
+      cursor: pointer;
+      border-style: dashed;
+    }
+
+    .card-add:hover {
+      border-color: var(--primary);
+      color: var(--primary-hover);
     }
 
     .btn {
@@ -55,31 +102,131 @@
       cursor: pointer;
       margin: 5px;
     }
+
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.62);
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 420px;
+      max-width: calc(100vw - 40px);
+      background: #18181f;
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    .modal h2 {
+      margin: 0 0 8px;
+      font-size: 20px;
+    }
+
+    .modal p {
+      margin: 0 0 20px;
+      color: var(--text-muted);
+    }
+
+    .modal-choices {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .choice-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      border-radius: 10px;
+      padding: 18px 12px;
+      cursor: pointer;
+      font-size: 15px;
+    }
+
+    .choice-btn:hover {
+      border-color: var(--primary);
+      background: #1c1c28;
+    }
+
+    .choice-btn small {
+      display: block;
+      margin-top: 6px;
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    .modal-cancel {
+      width: 100%;
+      background: transparent;
+      border: 1px solid var(--border-color);
+      color: var(--text-muted);
+      border-radius: 8px;
+      padding: 10px;
+      cursor: pointer;
+    }
+
+    .modal-error {
+      display: none;
+      margin-bottom: 12px;
+      color: #f87171;
+      font-size: 13px;
+    }
+
+    .modal-choices.single-row {
+      grid-template-columns: 1fr 1fr;
+    }
   </style>
 </head>
 <body>
   <header>
     <h1>工作流管理</h1>
     <div>
-      <input type="text" class="search-box" placeholder="搜索工作流...">
-      <button class="btn">搜索</button>
+      <input type="text" id="search-input" class="search-box" placeholder="搜索工作流...">
+      <button class="btn" id="btn-search" type="button">搜索</button>
     </div>
   </header>
 
   <div class="workflow-grid" id="workflow-list">
-    <div class="card" onclick="createNewWorkflow()">
+    <div class="card card-add" id="btn-create">
       <h3>+ 新增</h3>
     </div>
-    <!-- Workflows will be listed here -->
   </div>
 
-  <script src="../dist/renderer.js"></script>
-  <script>
-    function createNewWorkflow() {
-      const type = confirm("操作文件请点确定，操作目录请点取消") ? 'file' : 'directory';
-      // Call bridge to create workflow
-      window.api.createWorkflow(type);
-    }
-  </script>
+  <div class="modal-overlay" id="create-modal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="create-modal-title">
+      <h2 id="create-modal-title">新建工作流</h2>
+      <p>请选择这个工作流要读取的内容</p>
+      <div class="modal-error" id="create-modal-error"></div>
+      <div class="modal-choices">
+        <button class="choice-btn" data-type="file">操作文件<small>读取一张图片</small></button>
+        <button class="choice-btn" data-type="directory">操作目录<small>读取文件夹中的图片</small></button>
+      </div>
+      <button class="modal-cancel" id="create-modal-cancel" type="button">取消</button>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="delete-modal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+      <h2 id="delete-modal-title">删除工作流</h2>
+      <p id="delete-modal-text">确定要删除这个工作流吗？</p>
+      <div class="modal-choices single-row">
+        <button class="btn btn-delete" id="delete-confirm" type="button">删除</button>
+        <button class="modal-cancel" id="delete-cancel" type="button">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../dist/home.js"></script>
 </body>
 </html>

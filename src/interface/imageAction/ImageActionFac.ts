@@ -1,7 +1,12 @@
 import { ImageAction } from "../ImageAction";
-import ReadImageFile from "../../domain/ReadImageFile";
-import ReadImageDirectory from "../../domain/ReadImageDirectory";
-import SaveImageFile from "../../domain/SaveImageFile";
+import ReadImageFile from "./ReadImageFile";
+import ReadImageDirectory from "./ReadImageDirectory";
+import SaveImageFile from "./SaveImageFile";
+import ToPng from "./ToPng";
+import MakeTransparent from "./MakeTransparent";
+import SplitImage from "./SplitImage";
+import ScaleImage from "./ScaleImage";
+import CropImage from "./CropImage";
 
 export default class ImageActionFac {
   private static getActionClasses(): (new () => ImageAction)[] {
@@ -9,6 +14,11 @@ export default class ImageActionFac {
       ReadImageFile,
       ReadImageDirectory,
       SaveImageFile,
+      ToPng,
+      MakeTransparent,
+      SplitImage,
+      ScaleImage,
+      CropImage,
     ];
   }
 

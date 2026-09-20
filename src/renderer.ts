@@ -1,24 +1,3 @@
-interface CardImageApi {
-  openFile: () => Promise<{
-    success: boolean;
-    filePath?: string;
-    base64?: string;
-    fileName?: string;
-    error?: string;
-    cancelled?: boolean;
-  }>;
-  saveImage: (data: { base64Data: string; filename: string }) => Promise<{
-    success: boolean;
-    filePath?: string;
-    error?: string;
-    cancelled?: boolean;
-  }>;
-}
-
-interface Window {
-  api: CardImageApi;
-}
-
 // State variables
 let originalImage: HTMLImageElement | null = null;
 let processedCanvas: HTMLCanvasElement | null = null; // Stores the current image with transparency applied

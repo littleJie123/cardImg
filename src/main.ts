@@ -1,6 +1,14 @@
 import { app, BrowserWindow, ipcMain, dialog } from 'electron';
 import * as path from 'path';
 import * as fs from 'fs';
+import WorkFlowDomain from './domain/WorkFlowDomain';
+import WorkFlow from './interface/WorkFlow';
+import ImageActionFac from './interface/imageAction/ImageActionFac';
+import { dialogOptionsFor, PathPickerKind, IMAGE_EXTENSIONS } from './util/PathPicker';
+
+function srcFile(...segments: string[]) {
+  return path.join(__dirname, '..', 'src', ...segments);
+}
 
 // Enable hot-reloading for development
 try {
@@ -25,8 +33,10 @@ function createWindow() {
     show: false
   });
 
-  // Load index.html from src using a safe relative path
-  mainWindow.loadFile(path.join(__dirname, '../src/index.html'));
+  mainWindow.loadFile(srcFile('index.html'));
+  mainWindow.webContents.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL) => {
+    console.error('Page failed to load', { errorCode, errorDescription, validatedURL });
+  });
 
   mainWindow.once('ready-to-show', () => {
     mainWindow.show();
@@ -34,6 +44,7 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  WorkFlowDomain.init();
   createWindow();
 
   app.on('activate', () => {
@@ -75,7 +86,7 @@ ipcMain.handle('open-file-dialog', async () => {
   const { canceled, filePaths } = await dialog.showOpenDialog({
     title: '选择卡片图片11',
     filters: [
-      { name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp'] }
+      { name: 'Images', extensions: IMAGE_EXTENSIONS }
     ],
     properties: ['openFile']
   });
@@ -100,3 +111,86 @@ ipcMain.handle('open-file-dialog', async () => {
   }
   return { success: false, cancelled: true };
 });
+
+ipcMain.handle('select-path', async (event, payload: { kind: PathPickerKind; defaultPath?: string }) => {
+  const win = BrowserWindow.fromWebContents(event.sender) || undefined;
+  const options = dialogOptionsFor(payload.kind, payload.defaultPath);
+  const { canceled, filePaths } = await dialog.showOpenDialog(win, options);
+
+  if (!canceled && filePaths.length > 0) {
+    return { success: true, path: filePaths[0] };
+  }
+  return { success: false, cancelled: true };
+});
+
+ipcMain.handle('create-workflow', async (_event, type: 'file' | 'directory') => {
+  const workflow = WorkFlowDomain.create(type);
+  return { id: workflow.id };
+});
+
+ipcMain.handle('list-workflows', async (_event, keyword?: string) => {
+  return WorkFlowDomain.list(keyword).map(workflow => ({
+    id: workflow.id,
+    name: workflow.name
+  }));
+});
+
+ipcMain.handle('delete-workflow', async (_event, id: string) => {
+  WorkFlowDomain.delete(id);
+  return { success: true };
+});
+
+ipcMain.handle('get-workflow', async (_event, id: string) => {
+  const workflow = WorkFlowDomain.getById(id);
+  return workflow ? WorkFlowDomain.toClient(workflow) : null;
+});
+
+ipcMain.handle('get-action-catalog', async () => {
+  return ImageActionFac.getAll().map(action => ({
+    key: action.getKey(),
+    name: action.getName()
+  }));
+});
+
+ipcMain.handle('add-workflow-action', async (_event, payload: { id: string; imageActionKey: string; index?: number }) => {
+  const workflow = WorkFlowDomain.addAction(payload.id, payload.imageActionKey, payload.index);
+  return WorkFlowDomain.toClient(workflow);
+});
+
+ipcMain.handle('move-workflow-action', async (_event, payload: { id: string; fromIndex: number; toIndex: number }) => {
+  const workflow = WorkFlowDomain.moveAction(payload.id, payload.fromIndex, payload.toIndex);
+  return WorkFlowDomain.toClient(workflow);
+});
+
+ipcMain.handle('save-workflow-cache', async (_event, workflow: WorkFlow) => {
+  WorkFlowDomain.saveToCache(workflow);
+  return { success: true };
+});
+
+ipcMain.handle('discard-workflow-cache', async (_event, id: string) => {
+  WorkFlowDomain.evictFromCache(id);
+  return { success: true };
+});
+
+ipcMain.handle('save-workflow', async (_event, workflow: WorkFlow) => {
+  WorkFlowDomain.save(workflow);
+  return { success: true };
+});
+
+ipcMain.handle('start-workflow', async (event, id: string) => {
+  try {
+    await WorkFlowDomain.start(id, (actionEvent) => {
+      event.sender.send('workflow-event', actionEvent);
+    });
+    return { success: true };
+  } catch (error: any) {
+    if (error?.message !== '参数检查未通过') {
+      event.sender.send('workflow-event', {
+        type: 'error',
+        message: `运行失败: ${error.message}`
+      });
+    }
+    return { success: false, error: error.message };
+  }
+});
+

@@ -16,7 +16,7 @@ export default interface ImageActionMeta{
 	/**
 	 * 组件类型，如果为空则是一个input输入组件
 	 */
-	controlType?:'input'|'file'|'folder'
+	controlType?:'input'|'file'|'folder'|'checkbox'
 
 	/**
 	 * 组件的参数，checkboxGroup之类的组件可能会用到

@@ -1,7 +1,8 @@
-import { ImageAction, ImageBuffer } from "../interface/ImageAction";
-import ImageActionMeta from "../interface/ImageActionMeta";
+import { ImageAction, ImageBuffer } from "../ImageAction";
+import ImageActionMeta from "../ImageActionMeta";
 import * as fs from "fs";
 import * as path from "path";
+import { IMAGE_EXTENSIONS_CSV } from "../../util/PathPicker";
 
 export default class ReadImageDirectory extends ImageAction {
   private files: string[] = [];
@@ -27,7 +28,7 @@ export default class ReadImageDirectory extends ImageAction {
         label: "扩展名列表 (逗号分隔)",
         name: "extensions",
         controlType: "input",
-        defValue: "jpg,png,jpeg",
+        defValue: IMAGE_EXTENSIONS_CSV,
       },
     ];
   }
@@ -42,11 +43,7 @@ export default class ReadImageDirectory extends ImageAction {
 
   protected async beforeProcess(): Promise<void> {
     const dirPath = this.param.directory;
-    const extensions = (this.param.extensions || "jpg,png,jpeg").split(",").map(ext => ext.trim().toLowerCase());
-
-    if (!dirPath || !fs.existsSync(dirPath)) {
-      throw new Error(`Directory not found: ${dirPath}`);
-    }
+    const extensions = (this.param.extensions || IMAGE_EXTENSIONS_CSV).split(",").map(ext => ext.trim().toLowerCase()).filter(Boolean);
 
     const allFiles = fs.readdirSync(dirPath);
     this.files = allFiles.filter(file => {
@@ -70,5 +67,22 @@ export default class ReadImageDirectory extends ImageAction {
       fileName: path.basename(filePath),
       filePath: filePath,
     };
+  }
+
+  check(): string[] {
+    const errors = super.check();
+    const dirPath = this.param?.directory;
+    if (dirPath && String(dirPath).trim()) {
+      if (!fs.existsSync(dirPath)) {
+        errors.push(`${this.getName()}: 目录不存在 ${dirPath}`);
+      } else if (!fs.statSync(dirPath).isDirectory()) {
+        errors.push(`${this.getName()}: 不是目录 ${dirPath}`);
+      }
+    }
+    const extensions = String(this.param?.extensions ?? IMAGE_EXTENSIONS_CSV).trim();
+    if (!extensions) {
+      errors.push(`${this.getName()}: 扩展名列表不能为空`);
+    }
+    return errors;
   }
 }

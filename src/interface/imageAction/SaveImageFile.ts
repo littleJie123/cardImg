@@ -1,5 +1,5 @@
-import { ImageAction, ImageBuffer } from "../interface/ImageAction";
-import ImageActionMeta from "../interface/ImageActionMeta";
+import { ImageAction, ImageBuffer } from "../ImageAction";
+import ImageActionMeta from "../ImageActionMeta";
 import * as fs from "fs";
 import * as path from "path";
 
@@ -49,5 +49,16 @@ export default class SaveImageFile extends ImageAction {
     // After saving, we stop the chain for this specific buffer, or pass it on if needed.
     // Based on the workflow design, usually, save is the end, so return null.
     return null;
+  }
+
+  check(): string[] {
+    const errors = super.check();
+    const dirPath = this.param?.directory;
+    if (dirPath && String(dirPath).trim()) {
+      if (fs.existsSync(dirPath) && !fs.statSync(dirPath).isDirectory()) {
+        errors.push(`${this.getName()}: 不是目录 ${dirPath}`);
+      }
+    }
+    return errors;
   }
 }
