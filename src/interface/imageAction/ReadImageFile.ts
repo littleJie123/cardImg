@@ -3,8 +3,22 @@ import ImageActionMeta from "../ImageActionMeta";
 import * as fs from "fs";
 import * as path from "path";
 
+function toFileList(value: unknown): string[] {
+  if (Array.isArray(value)) {
+    return value.map(item => String(item).trim()).filter(Boolean);
+  }
+  if (value == null) {
+    return [];
+  }
+  return String(value)
+    .split(/\r?\n/)
+    .map(item => item.trim())
+    .filter(Boolean);
+}
+
 export default class ReadImageFile extends ImageAction {
-  private done = false;
+  private files: string[] = [];
+  private currentIndex = 0;
 
   getKey(): string {
     return "ReadImageFile";
@@ -26,24 +40,24 @@ export default class ReadImageFile extends ImageAction {
   }
 
   protected printStartLog(): string {
-    return `正在读取文件: ${this.param.file}`;
+    return `正在读取 ${this.files.length} 个文件`;
   }
 
   protected printEndLog(): string {
-    return `文件读取完成: ${this.imageBuffer.fileName}`;
+    return `文件读取完成，共 ${this.files.length} 个文件`;
   }
 
   protected async beforeProcess(): Promise<void> {
-    this.done = false;
+    this.files = toFileList(this.param?.file);
+    this.currentIndex = 0;
   }
 
   protected async process(): Promise<ImageBuffer | null> {
-    if (this.done) {
+    if (this.currentIndex >= this.files.length) {
       return null;
     }
-    this.done = true;
 
-    const filePath = this.param.file;
+    const filePath = this.files[this.currentIndex++];
     const buffer = fs.readFileSync(filePath);
     return {
       buffer: buffer,
@@ -54,8 +68,8 @@ export default class ReadImageFile extends ImageAction {
 
   check(): string[] {
     const errors = super.check();
-    const filePath = this.param?.file;
-    if (filePath && String(filePath).trim()) {
+    const files = toFileList(this.param?.file);
+    for (const filePath of files) {
       if (!fs.existsSync(filePath)) {
         errors.push(`${this.getName()}: 文件不存在 ${filePath}`);
       } else if (!fs.statSync(filePath).isFile()) {

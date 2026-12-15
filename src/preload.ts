@@ -66,6 +66,7 @@ export interface CardImageApi {
   selectPath: (payload: { kind: 'file' | 'folder'; defaultPath?: string }) => Promise<{
     success: boolean;
     path?: string;
+    paths?: string[];
     cancelled?: boolean;
   }>;
   startWorkflow: (id: string) => Promise<{ success: boolean; error?: string }>;

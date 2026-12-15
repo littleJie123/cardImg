@@ -63,10 +63,61 @@
           }
         },
         {
+          "id": "96d99478-97b9-4aa2-bea5-07c0f0059c25",
+          "imageActionKey": "CropTransparent",
+          "param": {}
+        },
+        {
           "id": "7e430ed2-ef68-4a3a-a430-d0fc78d292f2",
           "imageActionKey": "SaveImageFile",
           "param": {
             "directory": "D:\\godot\\card\\images\\target\\card"
+          }
+        }
+      ]
+    },
+    {
+      "id": "5cc72b85-1ec9-44f9-8e94-a49e3fb0f855",
+      "name": "牌桌处理工作流",
+      "actions": [
+        {
+          "id": "0923c97f-a896-4d73-b4ec-58d619d2fdd1",
+          "imageActionKey": "ReadImageDirectory",
+          "param": {
+            "directory": "D:\\godot\\card\\images\\src\\desk",
+            "extensions": "png,apng,jpg,jpeg,jpe,jfif,webp,gif,bmp,dib,tif,tiff,ico,cur,svg,avif,heic,heif,jxl,tga,jp2,qoi"
+          }
+        },
+        {
+          "id": "18e899e4-715f-40ea-86be-527599f771e7",
+          "imageActionKey": "ToPng",
+          "param": {}
+        },
+        {
+          "id": "7c821c78-f0ea-4002-94c3-4d882a4c835f",
+          "imageActionKey": "MakeTransparent",
+          "param": {
+            "colors": "#ffffff",
+            "tolerance": "24"
+          }
+        },
+        {
+          "id": "5299d4ca-d11b-4092-86c1-18242c238028",
+          "imageActionKey": "CropTransparent",
+          "param": {}
+        },
+        {
+          "id": "f4053af0-3712-4050-9b16-15cf78117a05",
+          "imageActionKey": "FeatherTransparent",
+          "param": {
+            "radius": "2"
+          }
+        },
+        {
+          "id": "0f015365-60bc-4c57-9645-18d19bb218da",
+          "imageActionKey": "SaveImageFile",
+          "param": {
+            "directory": "D:\\godot\\card\\cardClient\\res\\desk"
           }
         }
       ]

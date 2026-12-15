@@ -5,6 +5,22 @@ let skipNextCardClick = false;
 let running = false;
 const actionStatus: { [id: string]: 'unrun' | 'running' | 'ran' | 'error' } = {};
 
+function fileParamToText(value: unknown): string {
+  if (Array.isArray(value)) {
+    return value.map(item => String(item)).filter(Boolean).join('\n');
+  }
+  return value == null ? '' : String(value);
+}
+
+function parseFileBoxValue(text: string): string[] {
+  return text.split(/\r?\n/).map(item => item.trim()).filter(Boolean);
+}
+
+function firstPath(value: string): string | undefined {
+  const files = parseFileBoxValue(value);
+  return files[0];
+}
+
 function persistShape(source: WorkflowClient) {
   return {
     id: source.id,
@@ -30,7 +46,7 @@ function escapeAttr(text: string) {
   });
 }
 
-async function updateActionParam(name: string, value: string | boolean) {
+async function updateActionParam(name: string, value: string | boolean | string[]) {
   if (!workflow) return;
   const current = workflow.actions.find(item => item.id === selectedActionId);
   if (!current) return;
@@ -215,11 +231,15 @@ function renderProps() {
     const kind = meta.controlType || 'input';
     if (kind === 'file' || kind === 'folder') {
       const buttonLabel = kind === 'folder' ? '选择文件夹' : '选择文件';
+      const displayValue = kind === 'file' ? fileParamToText(value) : String(value ?? '');
+      const control = kind === 'file'
+        ? `<textarea data-param-name="${escapeAttr(meta.name)}" data-file-list="true" placeholder="请选择一个或多个文件" readonly>${escapeAttr(displayValue)}</textarea>`
+        : `<input data-param-name="${escapeAttr(meta.name)}" value="${escapeAttr(displayValue)}" placeholder="请选择文件夹" readonly>`;
       return `
         <div class="prop-field">
           <label>${escapeAttr(meta.label)}</label>
           <div class="path-picker">
-            <input data-param-name="${escapeAttr(meta.name)}" value="${escapeAttr(value)}" placeholder="${kind === 'folder' ? '请选择文件夹' : '请选择文件'}" readonly>
+            ${control}
             <button type="button" data-picker-kind="${kind}" data-param-name="${escapeAttr(meta.name)}">${buttonLabel}</button>
           </div>
         </div>
@@ -273,13 +293,23 @@ function renderProps() {
     button.addEventListener('click', async () => {
       const kind = button.dataset.pickerKind as 'file' | 'folder';
       const paramName = button.dataset.paramName as string;
-      const input = panel.querySelector<HTMLInputElement>(`input[data-param-name="${paramName}"]`);
+      const field = panel.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[data-param-name="${paramName}"]`);
       const result = await window.api.selectPath({
         kind,
-        defaultPath: input?.value || undefined
+        defaultPath: firstPath(field?.value || '') || undefined
       });
-      if (!result.success || !result.path || !input) return;
-      input.value = result.path;
+      if (!result.success || !field) return;
+      if (kind === 'file') {
+        const paths = result.paths && result.paths.length > 0
+          ? result.paths
+          : (result.path ? [result.path] : []);
+        if (paths.length === 0) return;
+        field.value = paths.join('\n');
+        await updateActionParam(paramName, paths);
+        return;
+      }
+      if (!result.path) return;
+      field.value = result.path;
       await updateActionParam(paramName, result.path);
     });
   });
@@ -450,10 +480,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     const selected = workflow.actions.find(item => item.id === selectedActionId);
     if (selected) {
       selected.param = selected.param || {};
-      document.querySelectorAll<HTMLInputElement>('#tab-props input[data-param-name]').forEach((input) => {
+      document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('#tab-props [data-param-name]').forEach((input) => {
         const name = input.dataset.paramName;
         if (!name) return;
-        selected.param[name] = input.type === 'checkbox' ? input.checked : input.value;
+        if (input instanceof HTMLInputElement && input.type === 'checkbox') {
+          selected.param[name] = input.checked;
+          return;
+        }
+        if (input.dataset.fileList === 'true') {
+          selected.param[name] = parseFileBoxValue(input.value);
+          return;
+        }
+        selected.param[name] = input.value;
       });
     }
 

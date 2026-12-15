@@ -4,9 +4,11 @@ import ReadImageDirectory from "./ReadImageDirectory";
 import SaveImageFile from "./SaveImageFile";
 import ToPng from "./ToPng";
 import MakeTransparent from "./MakeTransparent";
+import FeatherTransparent from "./FeatherTransparent";
 import SplitImage from "./SplitImage";
 import ScaleImage from "./ScaleImage";
 import CropImage from "./CropImage";
+import CropTransparent from "./CropTransparent";
 
 export default class ImageActionFac {
   private static getActionClasses(): (new () => ImageAction)[] {
@@ -16,9 +18,11 @@ export default class ImageActionFac {
       SaveImageFile,
       ToPng,
       MakeTransparent,
+      FeatherTransparent,
       SplitImage,
       ScaleImage,
       CropImage,
+      CropTransparent,
     ];
   }
 

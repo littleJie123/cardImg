@@ -346,12 +346,25 @@
     .path-picker {
       display: flex;
       gap: 8px;
-      align-items: center;
+      align-items: flex-start;
     }
 
-    .path-picker input {
+    .path-picker input,
+    .path-picker textarea {
       flex: 1;
       min-width: 0;
+    }
+
+    .path-picker textarea {
+      min-height: 88px;
+      resize: vertical;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font: inherit;
+      line-height: 1.4;
     }
 
     .path-picker button {

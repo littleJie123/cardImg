@@ -13,6 +13,7 @@ describe('PathPicker', () => {
     const options = dialogOptionsFor('file');
     expect(options.title).toBe('选择文件');
     expect(options.properties).toContain('openFile');
+    expect(options.properties).toContain('multiSelections');
     expect((options as any).filters.some((filter: { name: string }) => filter.name === 'Images')).toBe(true);
   });
 

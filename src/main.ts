@@ -118,7 +118,7 @@ ipcMain.handle('select-path', async (event, payload: { kind: PathPickerKind; def
   const { canceled, filePaths } = await dialog.showOpenDialog(win, options);
 
   if (!canceled && filePaths.length > 0) {
-    return { success: true, path: filePaths[0] };
+    return { success: true, path: filePaths[0], paths: filePaths };
   }
   return { success: false, cancelled: true };
 });

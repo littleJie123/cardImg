@@ -30,7 +30,7 @@ export function dialogOptionsFor(kind: PathPickerKind, defaultPath?: string) {
   return {
     title: '选择文件',
     defaultPath,
-    properties: ['openFile'] as Array<'openFile'>,
+    properties: ['openFile', 'multiSelections'] as Array<'openFile' | 'multiSelections'>,
     filters: [
       { name: 'Images', extensions: IMAGE_EXTENSIONS },
       { name: 'All Files', extensions: ['*'] }
